@@ -69,6 +69,8 @@ import com.xpress.app.ui.components.VideoPreviewSurface
 import com.xpress.app.ui.components.VideoTrimmer
 import com.xpress.app.ui.components.rememberVideoPreview
 import com.xpress.app.ui.formatBytes
+import com.xpress.app.i18n.Message
+import com.xpress.app.ui.LocalLanguage
 import com.xpress.app.ui.formatFps
 import com.xpress.app.ui.formatTimePrecise
 import kotlinx.coroutines.delay
@@ -86,7 +88,9 @@ fun EditorScreen(
     onCompress: () -> Unit,
     onClose: () -> Unit,
     onPickAnother: () -> Unit,
+    languageMenu: @Composable () -> Unit,
 ) {
+    val language = LocalLanguage.current
     PlatformBackHandler(onBack = onClose)
     val info = video.info
     val player = rememberVideoPreview(video.source, info)
@@ -121,8 +125,13 @@ fun EditorScreen(
         topBar = {
             TopAppBar(
                 title = { Text(video.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, "Закрыть") } },
-                actions = { IconButton(onClick = onPickAnother) { Icon(Icons.Outlined.VideoLibrary, "Другое видео") } },
+                navigationIcon = { IconButton(onClick = onClose) { Icon(Icons.Outlined.Close, language[Message.CLOSE]) } },
+                actions = {
+                    IconButton(onClick = onPickAnother) {
+                        Icon(Icons.Outlined.VideoLibrary, language[Message.CHOOSE_ANOTHER_VIDEO])
+                    }
+                    languageMenu()
+                },
             )
         },
         bottomBar = {
@@ -141,7 +150,7 @@ fun EditorScreen(
                 ) {
                     Icon(Icons.Outlined.Compress, null)
                     Spacer(Modifier.width(10.dp))
-                    Text("Сжать", style = MaterialTheme.typography.titleMedium)
+                    Text(language[Message.COMPRESS], style = MaterialTheme.typography.titleMedium)
                 }
             }
         },
@@ -169,7 +178,7 @@ fun EditorScreen(
                     val playAlpha by animateFloatAsState(if (player.isPlaying) 0f else 1f, label = "play")
                     if (player.failed) {
                         Text(
-                            "Предпросмотр недоступен на этом устройстве.\nСжатие при этом работает.",
+                            language[Message.PREVIEW_UNAVAILABLE],
                             color = Color.White,
                             style = MaterialTheme.typography.bodyMedium,
                             textAlign = TextAlign.Center,
@@ -185,11 +194,11 @@ fun EditorScreen(
                                 .background(Color.Black.copy(alpha = 0.45f)),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(Icons.Outlined.PlayArrow, "Играть", tint = Color.White, modifier = Modifier.size(40.dp))
+                            Icon(Icons.Outlined.PlayArrow, language[Message.PLAY], tint = Color.White, modifier = Modifier.size(40.dp))
                         }
                     }
                     Text(
-                        formatTimePrecise(position),
+                        language.formatTimePrecise(position),
                         color = Color.White,
                         style = MaterialTheme.typography.labelMedium,
                         modifier = Modifier
@@ -205,9 +214,9 @@ fun EditorScreen(
             // Source facts
             Text(
                 buildString {
-                    append("${info.width}×${info.height} · ${formatFps(info.fps)} к/с · ${codecName(info.videoCodec)}")
+                    append("${info.width}×${info.height} · ${language.formatFps(info.fps)} ${language[Message.FPS]} · ${codecName(info.videoCodec)}")
                     if (info.isHdr) append(" · HDR")
-                    if (info.sizeBytes > 0) append(" · ${formatBytes(info.sizeBytes)}")
+                    if (info.sizeBytes > 0) append(" · ${language.formatBytes(info.sizeBytes)}")
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -238,16 +247,16 @@ fun EditorScreen(
                     },
                 )
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(formatTimePrecise(trim.startMs), style = MaterialTheme.typography.labelLarge)
+                    Text(language.formatTimePrecise(trim.startMs), style = MaterialTheme.typography.labelLarge)
                     Spacer(Modifier.weight(1f))
                     Text(
-                        "Длительность ${formatTimePrecise(trim.durationMs)}",
+                        language.format(Message.DURATION, language.formatTimePrecise(trim.durationMs)),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
                     )
                     Spacer(Modifier.weight(1f))
-                    Text(formatTimePrecise(trim.endMs), style = MaterialTheme.typography.labelLarge)
+                    Text(language.formatTimePrecise(trim.endMs), style = MaterialTheme.typography.labelLarge)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AssistChip(
@@ -255,7 +264,7 @@ fun EditorScreen(
                             val t = position.coerceAtMost(trim.endMs - 500).coerceAtLeast(0)
                             onTrim(trim.copy(startMs = t))
                         },
-                        label = { Text("Начало здесь") },
+                        label = { Text(language[Message.SET_START]) },
                         leadingIcon = { Icon(Icons.Outlined.FirstPage, null, Modifier.size(18.dp)) },
                     )
                     AssistChip(
@@ -263,13 +272,13 @@ fun EditorScreen(
                             val t = position.coerceAtLeast(trim.startMs + 500).coerceAtMost(info.durationMs)
                             onTrim(trim.copy(endMs = t))
                         },
-                        label = { Text("Конец здесь") },
+                        label = { Text(language[Message.SET_END]) },
                         leadingIcon = { Icon(Icons.AutoMirrored.Outlined.LastPage, null, Modifier.size(18.dp)) },
                     )
                     if (trim.startMs > 0 || trim.endMs < info.durationMs) {
                         AssistChip(
                             onClick = { onTrim(TrimRange(0, info.durationMs)) },
-                            label = { Text("Сброс") },
+                            label = { Text(language[Message.RESET]) },
                             leadingIcon = { Icon(Icons.Outlined.RestartAlt, null, Modifier.size(18.dp)) },
                         )
                     }

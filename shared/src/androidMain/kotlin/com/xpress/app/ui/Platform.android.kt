@@ -9,11 +9,12 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.xpress.app.i18n.Message
 
 actual object PlatformText {
-    actual val saving = "Сохранение в галерею…"
-    actual val keepsRunning = "Можно свернуть приложение — сжатие продолжится в фоне."
-    actual val savedTo = "Сохранено в галерею"
+    actual val saving = Message.SAVING_TO_GALLERY
+    actual val keepsRunning = Message.ANDROID_BACKGROUND
+    actual val savedTo = Message.SAVED_TO_GALLERY
 }
 
 @Composable

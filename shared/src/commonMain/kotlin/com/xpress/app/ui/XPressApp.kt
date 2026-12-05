@@ -7,10 +7,14 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.xpress.app.engine.CompressResult
+import com.xpress.app.i18n.AppLanguage
+import com.xpress.app.i18n.Message
 import com.xpress.app.job.JobState
+import com.xpress.app.ui.components.LanguageMenu
 import com.xpress.app.ui.screens.EditorScreen
 import com.xpress.app.ui.screens.ErrorScreen
 import com.xpress.app.ui.screens.HomeScreen
@@ -22,7 +26,7 @@ class AppHost(
     val onPickVideo: () -> Unit,
     /** A second way in on the home screen (Android's file picker); null hides the button. */
     val onPickFile: (() -> Unit)?,
-    val homeHint: String,
+    val homeHint: Message,
     val homeHintIcon: ImageVector,
     /** Starts compression; Android asks for the notification permission first. */
     val onCompress: () -> Unit,
@@ -39,8 +43,12 @@ private sealed interface Screen {
     data class Failure(val job: JobState.Failed) : Screen
 }
 
+val LocalLanguage = staticCompositionLocalOf { AppLanguage.ENGLISH }
+
 @Composable
 fun XPressApp(vm: MainViewModel, host: AppHost) {
+    val language = LocalLanguage.current
+    val preference by vm.languagePreference.collectAsStateWithLifecycle()
     val job by vm.job.collectAsStateWithLifecycle()
     val source by vm.source.collectAsStateWithLifecycle()
     val trim by vm.trim.collectAsStateWithLifecycle()
@@ -84,14 +92,18 @@ fun XPressApp(vm: MainViewModel, host: AppHost) {
                 onCompress = host.onCompress,
                 onClose = vm::close,
                 onPickAnother = host.onPickVideo,
+                languageMenu = { LanguageMenu(preference, vm::setLanguagePreference) },
             )
             is Screen.Home -> HomeScreen(
                 loading = s.source is SourceState.Loading,
-                error = (s.source as? SourceState.Error)?.message,
+                error = (s.source as? SourceState.Error)?.let { error ->
+                    listOfNotNull(language[error.message], error.details).joinToString(": ")
+                },
                 onPickVideo = host.onPickVideo,
                 onPickFile = host.onPickFile,
-                hint = host.homeHint,
+                hint = language[host.homeHint],
                 hintIcon = host.homeHintIcon,
+                languageMenu = { LanguageMenu(preference, vm::setLanguagePreference) },
             )
         }
     }

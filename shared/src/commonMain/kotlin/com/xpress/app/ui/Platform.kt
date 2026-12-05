@@ -3,17 +3,18 @@ package com.xpress.app.ui
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.xpress.app.i18n.Message
 
 /** Wording that genuinely differs between a phone and a PC. */
 expect object PlatformText {
     /** Progress label while the result is being stored. */
-    val saving: String
+    val saving: Message
 
     /** Reassurance under the progress ring that leaving the screen is fine. */
-    val keepsRunning: String
+    val keepsRunning: Message
 
     /** Prefix for [com.xpress.app.engine.CompressResult.location]. */
-    val savedTo: String
+    val savedTo: Message
 }
 
 /** System back (gesture or button); the desktop has none. */

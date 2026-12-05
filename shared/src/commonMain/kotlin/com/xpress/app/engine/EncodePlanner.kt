@@ -1,5 +1,6 @@
 package com.xpress.app.engine
 
+import com.xpress.app.i18n.Message
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -49,12 +50,12 @@ object EncodePlanner {
             else -> if (audioChannels == 1) 96 else 128
         }
 
-        var warning: String? = null
+        var warning: Message? = null
         val videoKbps: Int? = when (s.mode) {
             SizeMode.TARGET_SIZE -> {
                 val budget = videoBudgetKbps(targetBytes!!, seconds, audioKbps, srcFps, audioSampleRate)
                 if (budget < MIN_VIDEO_KBPS) {
-                    warning = "Размер слишком мал для такой длительности. Обрежьте видео или увеличьте размер."
+                    warning = Message.SIZE_TOO_SMALL
                 }
                 max(budget, MIN_VIDEO_KBPS)
             }
@@ -68,10 +69,10 @@ object EncodePlanner {
         val (w, h) = dimensions(info, shortSide)
 
         if (warning == null && videoKbps != null && bpp(videoKbps, w, h, fps) < thr * 0.45) {
-            warning = "Очень мало бит на кадр — качество будет низким. Попробуйте обрезать видео."
+            warning = Message.LOW_BITS_PER_FRAME
         }
         if (warning == null && info.dolbyVisionProfile == 5) {
-            warning = "Dolby Vision профиля 5 может сжаться с искажёнными цветами."
+            warning = Message.DOLBY_VISION_WARNING
         }
 
         return EncodePlan(

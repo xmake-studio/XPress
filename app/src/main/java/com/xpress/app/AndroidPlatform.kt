@@ -12,6 +12,7 @@ import com.xpress.app.engine.MediaRef
 import com.xpress.app.engine.Thumbnails
 import com.xpress.app.engine.VideoProbe
 import com.xpress.app.engine.uri
+import com.xpress.app.i18n.LanguagePreference
 import com.xpress.app.job.CompressionService
 import com.xpress.app.job.JobManager
 import com.xpress.app.job.JobState
@@ -26,6 +27,12 @@ class AndroidPlatform(private val app: Application) : AppPlatform {
     override fun loadSettings(): CompressSettings = store.load()
 
     override fun saveSettings(settings: CompressSettings) = store.save(settings)
+    override var languagePreference: LanguagePreference
+        get() = store.languagePreference
+        set(value) {
+            store.languagePreference = value
+            CompressionService.createChannels(app)
+        }
 
     override fun probe(source: MediaRef): SourceVideo {
         val uri = source.uri

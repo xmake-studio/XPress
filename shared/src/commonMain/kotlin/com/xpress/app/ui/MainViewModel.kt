@@ -11,6 +11,8 @@ import com.xpress.app.engine.MediaRef
 import com.xpress.app.engine.ProbeException
 import com.xpress.app.engine.TrimRange
 import com.xpress.app.engine.VideoInfo
+import com.xpress.app.i18n.LanguagePreference
+import com.xpress.app.i18n.Message
 import com.xpress.app.job.JobManager
 import com.xpress.app.job.JobState
 import kotlinx.coroutines.CancellationException
@@ -31,13 +33,14 @@ sealed interface SourceState {
     data object None : SourceState
     data object Loading : SourceState
     data class Ready(val video: SourceVideo) : SourceState
-    data class Error(val message: String) : SourceState
+    data class Error(val message: Message, val details: String? = null) : SourceState
 }
 
 /** What the shared UI needs from the platform it runs on. Calls may block; the view model moves them off the main thread. */
 interface AppPlatform {
     fun loadSettings(): CompressSettings
     fun saveSettings(settings: CompressSettings)
+    var languagePreference: LanguagePreference
 
     /** Name and stream facts of [source]; throws [ProbeException] for files it cannot use. */
     fun probe(source: MediaRef): SourceVideo
@@ -58,6 +61,9 @@ class MainViewModel(private val platform: AppPlatform) : ViewModel() {
 
     private val _settings = MutableStateFlow(platform.loadSettings())
     val settings: StateFlow<CompressSettings> = _settings.asStateFlow()
+
+    private val _languagePreference = MutableStateFlow(platform.languagePreference)
+    val languagePreference: StateFlow<LanguagePreference> = _languagePreference.asStateFlow()
 
     private val _thumbnails = MutableStateFlow<List<ImageBitmap>>(emptyList())
     val thumbnails: StateFlow<List<ImageBitmap>> = _thumbnails.asStateFlow()
@@ -83,12 +89,12 @@ class MainViewModel(private val platform: AppPlatform) : ViewModel() {
                 _source.value = SourceState.Ready(video)
                 _thumbnails.value = withContext(Dispatchers.IO) { platform.thumbnails(source, video.info.durationMs) }
             } catch (e: ProbeException) {
-                _source.value = SourceState.Error(e.message ?: "Не удалось открыть видео")
+                _source.value = SourceState.Error(e.reason)
             } catch (e: SecurityException) {
-                _source.value = SourceState.Error("Нет доступа к файлу. Откройте его ещё раз.")
+                _source.value = SourceState.Error(Message.FILE_ACCESS_ERROR)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
-                _source.value = SourceState.Error("Не удалось открыть видео: ${e.message}")
+                _source.value = SourceState.Error(Message.OPEN_VIDEO_ERROR, e.message)
             }
         }
     }
@@ -108,6 +114,11 @@ class MainViewModel(private val platform: AppPlatform) : ViewModel() {
         val next = transform(_settings.value)
         _settings.value = next
         platform.saveSettings(next)
+    }
+
+    fun setLanguagePreference(preference: LanguagePreference) {
+        platform.languagePreference = preference
+        _languagePreference.value = preference
     }
 
     fun compress() {

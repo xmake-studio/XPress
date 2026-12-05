@@ -7,6 +7,7 @@ import com.xpress.app.engine.Compressor
 import com.xpress.app.engine.DesktopEncoder
 import com.xpress.app.engine.DesktopMedia
 import com.xpress.app.engine.MediaRef
+import com.xpress.app.i18n.LanguagePreference
 import com.xpress.app.job.JobManager
 import com.xpress.app.ui.AppPlatform
 import com.xpress.app.ui.SourceVideo
@@ -25,6 +26,10 @@ class DesktopPlatform(private val scope: CoroutineScope) : AppPlatform {
     private val compressor = Compressor(DesktopEncoder(outputDir = { File(WindowsShell.videosFolder, "XPress") }))
 
     private var job: Job? = null
+
+    override var languagePreference: LanguagePreference
+        get() = LanguagePreference.fromStored(prefs.get("language", null))
+        set(value) = prefs.put("language", value.name)
 
     /** Where the Open dialog starts next time. */
     var lastFolder: File?

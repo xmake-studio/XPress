@@ -1,5 +1,6 @@
 package com.xpress.app.engine
 
+import com.xpress.app.i18n.Message
 import kotlin.math.max
 import kotlin.math.min
 
@@ -92,7 +93,7 @@ data class EncodePlan(
     val outputColor: ColorTags,
     val scale: Boolean,
     val speed: EncodeSpeed,
-    val warning: String? = null,
+    val warning: Message? = null,
 ) {
     val twoPass: Boolean get() = videoKbps != null
     val hasAudio: Boolean get() = audioKbps > 0

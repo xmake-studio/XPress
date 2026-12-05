@@ -55,11 +55,12 @@ import com.xpress.app.engine.EncodeSpeed
 import com.xpress.app.engine.SizeMode
 import com.xpress.app.engine.VideoCodec
 import com.xpress.app.engine.VideoInfo
+import com.xpress.app.i18n.Message
+import com.xpress.app.ui.LocalLanguage
 import com.xpress.app.ui.formatBytes
 import com.xpress.app.ui.planSummary
-import java.util.Locale
 
-private val SIZE_PRESETS = listOf(20.0 to "Discord · 20 МБ", 25.0 to "25 МБ", 50.0 to "50 МБ", 100.0 to "100 МБ")
+private val SIZE_PRESETS = listOf(20, 25, 50, 100)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -70,11 +71,16 @@ fun SettingsPanel(
     onChange: ((CompressSettings) -> CompressSettings) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val language = LocalLanguage.current
     var advanced by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Segmented(
-            options = listOf(SizeMode.TARGET_SIZE to "Размер", SizeMode.BITRATE to "Битрейт", SizeMode.QUALITY to "Качество"),
+            options = listOf(
+                SizeMode.TARGET_SIZE to language[Message.SIZE_MODE],
+                SizeMode.BITRATE to language[Message.BITRATE_MODE],
+                SizeMode.QUALITY to language[Message.QUALITY_MODE],
+            ),
             selected = settings.mode,
             onSelect = { m -> onChange { it.copy(mode = m) } },
         )
@@ -82,30 +88,32 @@ fun SettingsPanel(
         when (settings.mode) {
             SizeMode.TARGET_SIZE -> {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SIZE_PRESETS.forEach { (mb, label) ->
+                    SIZE_PRESETS.forEach { mb ->
+                        val size = "$mb ${language[Message.MB]}"
+                        val label = if (mb == 20) "Discord · $size" else size
                         FilterChip(
-                            selected = settings.targetSizeMb == mb,
-                            onClick = { onChange { it.copy(targetSizeMb = mb) } },
+                            selected = settings.targetSizeMb == mb.toDouble(),
+                            onClick = { onChange { it.copy(targetSizeMb = mb.toDouble()) } },
                             label = { Text(label) },
                         )
                     }
                 }
                 NumberField(
                     value = settings.targetSizeMb,
-                    label = "Размер файла, МБ",
+                    label = language[Message.FILE_SIZE],
                     decimals = true,
                     onValue = { v -> if (v in 0.1..4000.0) onChange { it.copy(targetSizeMb = v) } },
                 )
             }
             SizeMode.BITRATE -> NumberField(
                 value = settings.videoBitrateKbps.toDouble(),
-                label = "Битрейт видео, кбит/с",
+                label = language[Message.VIDEO_BITRATE],
                 decimals = false,
                 onValue = { v -> if (v in 50.0..200_000.0) onChange { it.copy(videoBitrateKbps = v.toInt()) } },
             )
             SizeMode.QUALITY -> Column {
                 Text(
-                    "CRF ${settings.quality} · меньше — лучше и тяжелее",
+                    language.format(Message.CRF, settings.quality),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Slider(
@@ -115,7 +123,7 @@ fun SettingsPanel(
                     steps = 40 - 14 - 1,
                 )
                 Text(
-                    "Итоговый размер заранее неизвестен",
+                    language[Message.UNKNOWN_SIZE],
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -135,9 +143,9 @@ fun SettingsPanel(
                 Icon(Icons.AutoMirrored.Outlined.VolumeOff, null)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Удалить звук", style = MaterialTheme.typography.titleSmall)
+                    Text(language[Message.REMOVE_AUDIO], style = MaterialTheme.typography.titleSmall)
                     Text(
-                        if (info.hasAudio) "Весь объём уйдёт в картинку" else "В исходнике нет звука",
+                        language[if (info.hasAudio) Message.AUDIO_BUDGET else Message.SOURCE_NO_AUDIO],
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -162,7 +170,7 @@ fun SettingsPanel(
         ) {
             Icon(Icons.Outlined.Tune, null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(12.dp))
-            Text("Дополнительно", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(language[Message.ADVANCED], style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             val angle by animateFloatAsState(if (advanced) 180f else 0f, label = "chevron")
             Icon(Icons.Outlined.ExpandMore, null, Modifier.rotate(angle))
         }
@@ -175,6 +183,7 @@ fun SettingsPanel(
 
 @Composable
 private fun PlanCard(plan: EncodePlan, settings: CompressSettings) {
+    val language = LocalLanguage.current
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
@@ -185,21 +194,21 @@ private fun PlanCard(plan: EncodePlan, settings: CompressSettings) {
                 Icon(Icons.Outlined.Info, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 val head = when (settings.mode) {
-                    SizeMode.TARGET_SIZE -> "Итог: не больше ${formatBytes(plan.targetBytes ?: 0)}"
+                    SizeMode.TARGET_SIZE -> language.format(Message.OUTPUT_LIMIT, language.formatBytes(plan.targetBytes ?: 0))
                     SizeMode.BITRATE -> {
                         val bytes = ((plan.videoKbps ?: 0) + plan.audioKbps) * 1000L / 8 * plan.durationMs / 1000
-                        "Итог: около ${formatBytes(bytes)}"
+                        language.format(Message.OUTPUT_ESTIMATE, language.formatBytes(bytes))
                     }
-                    SizeMode.QUALITY -> "Итог: постоянное качество"
+                    SizeMode.QUALITY -> language[Message.OUTPUT_QUALITY]
                 }
                 Text(head, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             }
-            Text(planSummary(plan), style = MaterialTheme.typography.bodyMedium)
+            Text(language.planSummary(plan), style = MaterialTheme.typography.bodyMedium)
             plan.warning?.let {
                 Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Top) {
                     Icon(Icons.Outlined.WarningAmber, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error)
                     Spacer(Modifier.width(8.dp))
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                    Text(language[it], style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -212,55 +221,62 @@ private fun AdvancedSettings(
     info: VideoInfo,
     onChange: ((CompressSettings) -> CompressSettings) -> Unit,
 ) {
+    val language = LocalLanguage.current
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Label("Кодек")
+        Label(language[Message.CODEC])
         Segmented(
             options = listOf(VideoCodec.H264 to "H.264", VideoCodec.HEVC to "H.265", VideoCodec.AV1 to "AV1"),
             selected = settings.codec,
             onSelect = { c -> onChange { it.copy(codec = c) } },
         )
         Text(
-            when (settings.codec) {
-                VideoCodec.H264 -> "Играет везде, в том числе встроенным плеером Discord. Лучший выбор по умолчанию."
-                VideoCodec.HEVC -> "На ~30% эффективнее, но Discord на ПК и в браузере часто не показывает превью."
-                VideoCodec.AV1 -> "Самое сильное сжатие, но кодирует очень медленно. Старые iPhone не воспроизведут."
-            },
+            language[when (settings.codec) {
+                VideoCodec.H264 -> Message.H264_HINT
+                VideoCodec.HEVC -> Message.HEVC_HINT
+                VideoCodec.AV1 -> Message.AV1_HINT
+            }],
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
         val sides = listOf(2160, 1440, 1080, 720, 540, 480, 360).filter { it < info.shortSide }
         Dropdown(
-            label = "Разрешение",
+            label = language[Message.RESOLUTION],
             selected = settings.resolution,
-            options = listOf(CompressSettings.AUTO to "Авто — по битрейту", CompressSettings.ORIGINAL to "Исходное (${info.shortSide}p)") +
-                sides.map { it to "${it}p" },
+            options = listOf(
+                CompressSettings.AUTO to language[Message.AUTO_RESOLUTION],
+                CompressSettings.ORIGINAL to language.format(Message.ORIGINAL_RESOLUTION, info.shortSide),
+            ) + sides.map { it to "${it}p" },
             onSelect = { v -> onChange { it.copy(resolution = v) } },
         )
         Dropdown(
-            label = "Частота кадров",
+            label = language[Message.FRAME_RATE],
             selected = settings.fps,
-            options = listOf(CompressSettings.AUTO to "Авто", CompressSettings.ORIGINAL to "Исходная") +
-                listOf(60, 30, 24, 15).filter { it < info.fps - 0.5 }.map { it to "$it к/с" },
+            options = listOf(CompressSettings.AUTO to language[Message.AUTO], CompressSettings.ORIGINAL to language[Message.ORIGINAL_FPS]) +
+                listOf(60, 30, 24, 15).filter { it < info.fps - 0.5 }.map { it to "$it ${language[Message.FPS]}" },
             onSelect = { v -> onChange { it.copy(fps = v) } },
         )
         Dropdown(
-            label = "Звук (AAC)",
+            label = language[Message.AAC_AUDIO],
             selected = settings.audioKbps,
             enabled = info.hasAudio && !settings.removeAudio,
-            options = listOf(CompressSettings.AUTO to "Авто (128 или меньше)") +
-                listOf(192, 160, 128, 96, 64).map { it to "$it кбит/с" },
+            options = listOf(CompressSettings.AUTO to language[Message.AUTO_AUDIO]) +
+                listOf(192, 160, 128, 96, 64).map { it to "$it ${language[Message.KBPS]}" },
             onSelect = { v -> onChange { it.copy(audioKbps = v) } },
         )
 
-        Label("Скорость кодирования")
+        Label(language[Message.ENCODE_SPEED])
         Segmented(
-            options = listOf(EncodeSpeed.FAST to "Быстро", EncodeSpeed.BALANCED to "Баланс", EncodeSpeed.BEST to "Максимум"),
+            options = listOf(
+                EncodeSpeed.FAST to language[Message.FAST],
+                EncodeSpeed.BALANCED to language[Message.BALANCED],
+                EncodeSpeed.BEST to language[Message.BEST],
+            ),
             selected = settings.speed,
             onSelect = { sp -> onChange { it.copy(speed = sp) } },
         )
         Text(
-            "«Максимум» выжимает ещё немного качества, но кодирует в 2–3 раза дольше.",
+            language[Message.SPEED_HINT],
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -288,11 +304,13 @@ private fun <T> Segmented(options: List<Pair<T, String>>, selected: T, onSelect:
 
 @Composable
 private fun NumberField(value: Double, label: String, decimals: Boolean, onValue: (Double) -> Unit) {
+    val locale = LocalLanguage.current.locale
+    val separator = java.text.DecimalFormatSymbols.getInstance(locale).decimalSeparator
     fun fmt(v: Double) = if (decimals) {
-        if (v == Math.floor(v)) v.toLong().toString() else String.format(Locale.US, "%.2f", v).trimEnd('0').trimEnd('.')
+        if (v == Math.floor(v)) v.toLong().toString() else String.format(locale, "%.2f", v).trimEnd('0').trimEnd(separator)
     } else v.toLong().toString()
 
-    var text by remember { mutableStateOf(fmt(value)) }
+    var text by remember(locale) { mutableStateOf(fmt(value)) }
     var lastValue by remember { mutableStateOf(value) }
     // Follow external changes (preset chips), but never fight the user while they type.
     if (value != lastValue) {

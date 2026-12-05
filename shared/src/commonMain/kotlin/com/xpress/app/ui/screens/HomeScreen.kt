@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.xpress.app.i18n.Message
+import com.xpress.app.ui.LocalLanguage
 import com.xpress.app.ui.components.XPressLogo
 
 @Composable
@@ -41,7 +43,9 @@ fun HomeScreen(
     onPickFile: (() -> Unit)?,
     hint: String,
     hintIcon: ImageVector,
+    languageMenu: @Composable () -> Unit,
 ) {
+    val language = LocalLanguage.current
     Box(
         Modifier
             .fillMaxSize()
@@ -49,7 +53,12 @@ fun HomeScreen(
             .padding(24.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.align(Alignment.TopEnd)) { languageMenu() }
+        Column(
+            modifier = Modifier.padding(top = 48.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Surface(
                 shape = RoundedCornerShape(32.dp),
                 color = MaterialTheme.colorScheme.primaryContainer,
@@ -65,7 +74,7 @@ fun HomeScreen(
             Spacer(Modifier.height(4.dp))
             Text("XPress", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold)
             Text(
-                "Сожмёт видео ровно под нужный размер —\nнапример, под 20 МБ для Discord",
+                language[Message.HOME_DESCRIPTION],
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -74,18 +83,18 @@ fun HomeScreen(
 
             if (loading) {
                 CircularProgressIndicator()
-                Text("Читаю видео…", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(language[Message.READING_VIDEO], color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 Button(onClick = onPickVideo, modifier = Modifier.fillMaxWidth().height(56.dp)) {
                     Icon(Icons.Outlined.VideoLibrary, null)
                     Spacer(Modifier.width(10.dp))
-                    Text("Выбрать видео", style = MaterialTheme.typography.titleMedium)
+                    Text(language[Message.CHOOSE_VIDEO], style = MaterialTheme.typography.titleMedium)
                 }
                 if (onPickFile != null) {
                     OutlinedButton(onClick = onPickFile, modifier = Modifier.fillMaxWidth().height(52.dp)) {
                         Icon(Icons.Outlined.FolderOpen, null)
                         Spacer(Modifier.width(10.dp))
-                        Text("Открыть файл")
+                        Text(language[Message.OPEN_FILE])
                     }
                 }
             }

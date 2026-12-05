@@ -1,79 +1,89 @@
 # XPress
 
-Приложение для Android и Windows, которое сжимает видео ровно под заданный размер файла. По умолчанию это
-20 МБ для Discord, и из этого лимита выжимается максимум.
+XPress compresses videos on Android and Windows to fit a file size limit. It defaults to 20 MB for
+Discord and uses as much of the available budget as possible to preserve video quality.
 
-## Возможности
+## Features
 
-- **Приём видео отовсюду**: «Поделиться» в галерее, «Открыть с помощью», системный выбор медиа
-  или любой файл через «Открыть файл».
-- **Любые современные форматы на входе**: H.264, HEVC/H.265 (включая 10-bit), AV1, VP9 и прочее,
-  что умеет FFmpeg 8.1. HDR-ролики Xiaomi/Samsung (HLG, HDR10, Dolby Vision 8.4) переводятся
-  в SDR тонмаппингом, чтобы цвета в Discord не были блёклыми. Поворот из метаданных учитывается.
-- **Обрезка**: лента кадров с ручками, превью при перетаскивании, кнопки «Начало здесь» /
-  «Конец здесь» и проигрывание только выбранного фрагмента.
-- **Режимы**: целевой размер (пресеты 20/25/50/100 МБ или любое число), битрейт или постоянное
-  качество (CRF). Кодек, разрешение, частота кадров, битрейт звука и скорость настраиваются вручную.
-- **Удаление звука** одной кнопкой с любым пресетом. Освободившийся объём уходит в картинку.
-- Готовый файл **сразу сохраняется в галерею** (`Movies/XPress`), а в приложении есть кнопка
-  «Поделиться».
-- Сжатие идёт в фоне через foreground-сервис с прогрессом в уведомлении. У приложения **нет
-  доступа в интернет**. Метаданные (GPS, модель телефона) из результата вырезаются.
+- **Open videos** from the gallery's Share menu, Android's Open with menu, or the system media
+  picker. Use **Open file** to browse your files.
+- **Support for modern formats** including H.264, HEVC/H.265 (including 10-bit), AV1, VP9, and
+  other formats FFmpeg 8.1 can decode. XPress tone maps HDR footage (HLG, HDR10, and Dolby Vision
+  8.4) to SDR to preserve colors in Discord and applies the rotation stored in the source metadata.
+- **Trim a video** using the filmstrip handles or the **Set start here** and **Set end here**
+  buttons. On Android, you can play the selected segment.
+- **Choose a compression mode** for a target file size, a video bitrate, or constant quality (CRF).
+  Pick a size preset (20, 25, 50, or 100 MB) or enter your own limit. You can also adjust the codec,
+  resolution, frame rate, audio bitrate, and encoding speed.
+- **Remove audio** with any preset and give its share of the size budget to the video.
+- On Android, output goes straight to the gallery (`Movies/XPress`) and can be sent with the
+  in-app **Share** button. A foreground service keeps compression running and shows progress in a
+  notification.
+- XPress processes videos offline and strips source metadata such as GPS and phone model from
+  the output.
+
+## Language
+
+Open the globe menu on the home screen or in the editor. **System default** uses Russian when the
+operating system's display language is Russian and English for every other language. Choose
+**English** or **Русский** to override the system language. Changes apply immediately and XPress
+remembers your choice between launches.
 
 ## Windows
 
-Та же логика и те же экраны, что на телефоне, в окне Windows 10/11:
+The Windows version brings the same compression settings and screens to Windows 10 and 11.
 
-- Видео открывается кнопкой «Выбрать видео», **перетаскиванием в окно** или на ярлык XPress.
-- Вместо плеера в редакторе показываются кадры: превью обновляется при перетаскивании ручек обрезки.
-  На экране результата кнопка ▶ открывает файл в системном плеере.
-- Готовый файл сохраняется в `Видео\XPress` (с учётом переноса папки в OneDrive). Кнопка
-  **«Скопировать файл»** кладёт его в буфер обмена так же, как «Копировать» в Проводнике:
-  в Discord или Telegram он вставляется через Ctrl+V.
-- Прогресс виден на кнопке в панели задач, во время сжатия компьютер не уходит в сон.
-- FFmpeg 8.1 (та же ветка, что на Android) входит в установщик, отдельно ставить ничего не нужно.
-  Установка не требует прав администратора.
+- Select **Choose video**, drag a file into the window, or drop a file on the XPress shortcut.
+- The editor shows still frames that update as you move the trim handles. Select Play on the result
+  screen to open the output in your system player.
+- Output goes to `Videos\XPress`, including when Windows has moved your Videos folder to OneDrive.
+  **Copy file** puts the file on the clipboard so you can paste it into apps such as Discord or
+  Telegram with Ctrl+V.
+- The taskbar button shows progress. XPress keeps the PC awake during compression.
+- The installer bundles FFmpeg 8.1 and runs without administrator rights.
 
-## Как выжимается максимум из 20 МБ
+## How XPress uses the 20 MB budget
 
-1. **Бюджет**. Из лимита вычитаются звук (AAC, авто: 128 → 96 → 64 кбит/с по мере сокращения
-   бюджета) и оценка служебных данных MP4. Остаток целиком отдаётся видео.
-2. **Разрешение и FPS по плотности бит**. Выбирается наибольшее разрешение (до 1080p), при котором
-   на пиксель кадра приходится достаточно бит. При нехватке 60 к/с понижаются до 30. Чёткие 540p
-   выглядят лучше, чем 1080p в квадратах.
-3. **Двухпроходный x264** (`preset slow`, `aq-mode=3`). Первый проход анализирует сцену, второй
-   распределяет биты туда, где они заметны.
-4. **Подгонка**. После кодирования проверяется фактический размер. Если файл не влез или занял
-   меньше ~95,5% лимита, второй проход повторяется со скорректированным битрейтом, а статистика
-   первого прохода переиспользуется. В итоге файл занимает 96–99% лимита и никогда его не превышает.
+1. **Set the bitrate budget.** XPress reserves space for AAC audio and estimated MP4 container
+   overhead. Auto mode drops the audio bitrate from 128 to 96 or 64 kbps as the budget shrinks.
+   Video gets the remaining bytes.
+2. **Choose resolution and frame rate.** XPress picks the highest automatic resolution up to
+   1080p that leaves enough bits per pixel per frame. It can reduce 60 fps to 30 fps when needed.
+3. **Encode in two passes.** x264 uses the `slow` preset and `aq-mode=3`. The first pass analyzes
+   the source, and the second allocates bits to the parts of the video that need them most.
+4. **Check the output size.** If the output exceeds the limit or uses less than about 95.5% of it,
+   XPress adjusts the bitrate and retries the second pass using the existing analysis. The result
+   typically fills 96–99% of the budget. If XPress can't produce a file within the limit, it
+   reports an error.
 
-`20 МБ` означает 20 000 000 байт: при любой трактовке лимита Discord это проходит.
+XPress uses decimal units. A 20 MB limit is 20,000,000 bytes.
 
-### Почему H.264 по умолчанию
+### Default codec
 
-H.265 и AV1 при том же размере дают картинку лучше, но Discord показывает встроенный плеер не
-везде: HEVC часто не играет в десктоп-клиенте и браузере, AV1 не играет на iPhone старше 15 Pro.
-H.264 открывается у всех получателей. Остальные кодеки доступны в «Дополнительно».
+H.264 is the default for broad playback compatibility, including Discord's inline player. H.265
+and AV1 can deliver higher quality at the same size, with more limited playback support. Both
+are available under **Advanced**.
 
-## Сборка
+## Build from source
 
-Проект на Kotlin Multiplatform:
+XPress uses Kotlin Multiplatform and has three modules.
 
-- `shared` — общий код: расчёт параметров, команды FFmpeg, подгонка размера и все экраны на Compose Multiplatform.
-- `app` — Android: Activity, foreground-сервис, FFmpegKit, ExoPlayer.
-- `desktop` — Windows: окно, запуск `ffmpeg.exe` и `ffprobe.exe`, установщик.
+- `shared` contains the compression planner, FFmpeg commands, size adjustment, and Compose
+  Multiplatform screens.
+- `app` contains the Android Activity, foreground service, FFmpegKit, and ExoPlayer integration.
+- `desktop` contains the Windows window, native shell integration, FFmpeg executables, and installer.
 
-Нужны JDK 17+ и Android SDK 36.
+Install JDK 17 or later and Android SDK 36.
 
 ```bash
 ./gradlew :app:assembleRelease
 ```
 
-APK лежат в `app/build/outputs/apk/release/`: `app-arm64-v8a-release.apk` для телефонов,
-`app-x86_64-release.apk` для эмулятора.
+Find the APKs in `app/build/outputs/apk/release/`. Use `app-arm64-v8a-release.apk` for most phones
+and `app-x86_64-release.apk` for x86-64 emulators.
 
-Подпись release-сборки берётся из переменных `SIGNING_*` (так в CI) или из файла
-`~/.xpress-signing/signing.properties` (путь можно переопределить через `-Pxpress.signing=…`):
+Release builds use the `SIGNING_*` environment variables in CI or
+`~/.xpress-signing/signing.properties` locally. Override the path with `-Pxpress.signing=…`.
 
 ```properties
 storeFile=C:/path/to/xpress-release.jks
@@ -82,10 +92,10 @@ keyAlias=xpress
 keyPassword=…
 ```
 
-Если ключа нет, сборка подписывается debug-ключом.
+Without a release key, Gradle signs the APK with the debug key.
 
-Windows-версию можно запустить из исходников или собрать установщик (на Windows, JDK 17+;
-WiX и FFmpeg Gradle скачает сам, архив FFmpeg проверяется по SHA-256):
+On Windows, run the desktop app from source or build the installer. Gradle downloads WiX and
+FFmpeg as needed and verifies the FFmpeg archive using SHA-256.
 
 ```bash
 ./gradlew :desktop:run
@@ -95,52 +105,49 @@ WiX и FFmpeg Gradle скачает сам, архив FFmpeg проверяет
 ./gradlew :desktop:packageReleaseMsi
 ```
 
-MSI появится в `desktop/build/compose/binaries/main-release/msi/`.
+Find the MSI in `desktop/build/compose/binaries/main-release/msi/`.
 
-## Релизы
+## Releases
 
-Готовые APK и установщик для Windows публикуются в [Releases](https://github.com/xmake-studio/XPress/releases). Чтобы выпустить
-версию, создайте и отправьте тег:
-
-```bash
-git tag v1.1.0
-```
+Download the Android APKs and Windows installer from [Releases](https://github.com/xmake-studio/XPress/releases).
+To publish a version, create and push a tag for that version.
 
 ```bash
-git push origin v1.1.0
+git tag v1.2.3
+git push origin v1.2.3
 ```
 
-GitHub Actions ([release.yml](.github/workflows/release.yml)) прогонит тесты, соберёт подписанные APK
-(`versionName` и `versionCode` берутся из тега: `v1.2.3` → `1.2.3` / `10203`) и MSI на Windows-раннере
-и создаст релиз с файлами `XPress-<версия>-arm64-v8a.apk`, `XPress-<версия>-x86_64.apk`
-и `XPress-<версия>-windows-x64.msi`. Тег с суффиксом
-(`v1.2.0-beta`) публикуется как pre-release. Ключ подписи хранится в секретах репозитория
-`SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`.
+The [release workflow](.github/workflows/release.yml) runs tests, builds the signed Android APKs
+and Windows MSI, and publishes them as a GitHub release. It derives Android's `versionName` and
+`versionCode` from the tag. For example, `v1.2.3` becomes `1.2.3` and `10203`.
 
-Тесты:
+- `XPress-<version>-arm64-v8a.apk` for most Android devices.
+- `XPress-<version>-x86_64.apk` for x86-64 Android devices and emulators.
+- `XPress-<version>-windows-x64.msi` for 64-bit Windows 10 and 11.
+
+Tags with a suffix such as `v1.2.0-beta` are published as prereleases. CI reads the signing key from
+the repository secrets `SIGNING_KEYSTORE_BASE64`, `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`,
+and `SIGNING_KEY_PASSWORD`.
+
+## Tests
 
 ```bash
 ./gradlew :shared:desktopTest
-```
-
-```bash
 ./gradlew :desktop:test
-```
-
-```bash
 ./gradlew connectedDebugAndroidTest
 ```
 
-`:desktop:test` (на Windows) и инструментальные тесты на Android генерируют синтетические
-HDR/HEVC/повёрнутые исходники и прогоняют настоящий FFmpeg своей платформы.
+The Windows desktop tests and Android instrumentation tests generate synthetic HDR, HEVC, and
+rotated source videos and run the platform's FFmpeg build against them.
 
-## Стек
+## Technology
 
-Kotlin Multiplatform, Compose Multiplatform + Material 3 (динамические цвета на Android), Media3 ExoPlayer,
-[FFmpegKit (поддерживаемый форк)](https://github.com/ffmpegkit-maintained/ffmpeg) на FFmpeg 8.1
-с libx264, libx265, libaom, dav1d и zimg. minSdk 29 (Android 10). На Windows — статическая GPL-сборка
-FFmpeg 8.1 от [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) и JNA для known folders и режима без сна.
+Kotlin Multiplatform, Compose Multiplatform with Material 3 (dynamic colors on Android), Media3
+ExoPlayer, and [FFmpegKit (maintained fork)](https://github.com/ffmpegkit-maintained/ffmpeg) based
+on FFmpeg 8.1 with libx264, libx265, libaom, dav1d, and zimg. The minimum Android version is 10
+(API 29). The Windows app uses the static GPL build of FFmpeg 8.1 from
+[gyan.dev](https://www.gyan.dev/ffmpeg/builds/) and JNA to locate system folders and keep the PC awake.
 
-## Лицензия
+## License
 
-GPL-3.0, так как приложение использует GPL-сборку FFmpeg с x264/x265. См. [LICENSE](LICENSE).
+XPress is licensed under GPL-3.0 and uses a GPL build of FFmpeg with x264 and x265. See [LICENSE](LICENSE).

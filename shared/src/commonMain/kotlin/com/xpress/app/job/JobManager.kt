@@ -6,6 +6,7 @@ import com.xpress.app.engine.CompressResult
 import com.xpress.app.engine.Compressor
 import com.xpress.app.engine.Progress
 import com.xpress.app.engine.Stage
+import com.xpress.app.i18n.Message
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -16,7 +17,7 @@ sealed interface JobState {
     data object Idle : JobState
     data class Running(val request: CompressRequest, val progress: Progress) : JobState
     data class Done(val request: CompressRequest, val result: CompressResult) : JobState
-    data class Failed(val request: CompressRequest, val message: String, val details: String?) : JobState
+    data class Failed(val request: CompressRequest, val message: Message, val details: String?) : JobState
 }
 
 /** Process-wide state of the single compression job, shared by the UI and whatever runs the job. */
@@ -61,8 +62,8 @@ object JobManager {
         } catch (e: CancellationException) {
             JobState.Idle
         } catch (e: CompressException) {
-            JobState.Failed(request, e.message ?: "Ошибка", e.details)
+            JobState.Failed(request, e.reason, e.details)
         } catch (e: Exception) {
-            JobState.Failed(request, "Непредвиденная ошибка", e.stackTraceToString().take(4000))
+            JobState.Failed(request, Message.UNEXPECTED_ERROR, e.stackTraceToString().take(4000))
         }
 }

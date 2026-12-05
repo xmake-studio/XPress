@@ -1,10 +1,12 @@
 package com.xpress.app.ui.components
 
+import android.content.res.Configuration
 import android.view.LayoutInflater
 import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -26,6 +28,7 @@ import androidx.media3.ui.PlayerView
 import com.xpress.app.engine.MediaRef
 import com.xpress.app.engine.VideoInfo
 import com.xpress.app.engine.uri
+import com.xpress.app.ui.LocalLanguage
 import com.xpress.shared.R
 
 /** ExoPlayer behind the shared [VideoPreview], with its flags turned into Compose state. */
@@ -80,17 +83,22 @@ actual fun rememberVideoPreview(source: MediaRef, info: VideoInfo?): VideoPrevie
 @Composable
 actual fun VideoPreviewSurface(preview: VideoPreview, modifier: Modifier, showControls: Boolean) {
     val player = (preview as ExoPreview).player
-    AndroidView(
-        factory = { ctx ->
-            (LayoutInflater.from(ctx).inflate(R.layout.player_view, null) as PlayerView).apply {
-                useController = showControls
-                resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
-                setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
-                this.player = player
-            }
-        },
-        update = { it.player = player },
-        onRelease = { it.player = null },
-        modifier = modifier,
-    )
+    val language = LocalLanguage.current
+    key(language) {
+        AndroidView(
+            factory = { ctx ->
+                val configuration = Configuration(ctx.resources.configuration).apply { setLocale(language.locale) }
+                val localized = ctx.createConfigurationContext(configuration).apply { theme.setTo(ctx.theme) }
+                (LayoutInflater.from(localized).inflate(R.layout.player_view, null) as PlayerView).apply {
+                    useController = showControls
+                    resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
+                    setShowBuffering(PlayerView.SHOW_BUFFERING_NEVER)
+                    this.player = player
+                }
+            },
+            update = { it.player = player },
+            onRelease = { it.player = null },
+            modifier = modifier,
+        )
+    }
 }

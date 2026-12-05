@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
+import com.xpress.app.i18n.Message
 import java.io.File
 
 object MediaSaver {
@@ -23,10 +24,10 @@ object MediaSaver {
             put(MediaStore.Video.Media.IS_PENDING, 1)
         }
         val collection = MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-        val uri = resolver.insert(collection, values) ?: throw CompressException("Не удалось сохранить в галерею")
+        val uri = resolver.insert(collection, values) ?: throw CompressException(Message.GALLERY_SAVE_ERROR)
         try {
             resolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out, 1 shl 20) } }
-                ?: throw CompressException("Не удалось сохранить в галерею")
+                ?: throw CompressException(Message.GALLERY_SAVE_ERROR)
             values.clear()
             values.put(MediaStore.Video.Media.IS_PENDING, 0)
             resolver.update(uri, values, null, null)

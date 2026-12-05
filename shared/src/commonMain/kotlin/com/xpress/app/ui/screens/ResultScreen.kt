@@ -46,7 +46,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.xpress.app.i18n.Message
 import com.xpress.app.job.JobState
+import com.xpress.app.ui.LocalLanguage
 import com.xpress.app.ui.PlatformBackHandler
 import com.xpress.app.ui.PlatformText
 import com.xpress.app.ui.components.VideoPreviewSurface
@@ -64,6 +66,7 @@ fun ResultScreen(
     /** The platform's ways to hand the file over (share, copy, reveal). */
     actions: @Composable ColumnScope.() -> Unit,
 ) {
+    val language = LocalLanguage.current
     PlatformBackHandler(onBack = onTweak)
     val result = state.result
     val plan = result.plan
@@ -82,7 +85,7 @@ fun ResultScreen(
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
             Icon(Icons.Outlined.CheckCircle, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(10.dp))
-            Text("Готово", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(language[Message.DONE], style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         }
 
         val ratio = (plan.width.toFloat() / plan.height).coerceIn(0.3f, 3f)
@@ -104,10 +107,10 @@ fun ResultScreen(
             Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (source > 0) {
-                        Text(formatBytes(source), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(language.formatBytes(source), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("  →  ", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text(formatBytes(result.sizeBytes), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text(language.formatBytes(result.sizeBytes), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 }
                 if (source > 0 && result.sizeBytes < source) {
                     val saved = (100 - result.sizeBytes * 100.0 / source).roundToInt()
@@ -115,21 +118,23 @@ fun ResultScreen(
                 }
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    planSummary(plan, result.finalVideoKbps),
+                    language.planSummary(plan, result.finalVideoKbps),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                 )
                 plan.targetBytes?.let { limit ->
-                    val fill = String.format(java.util.Locale.forLanguageTag("ru"), "%.1f", result.sizeBytes * 100.0 / limit)
                     Text(
-                        "Заполнено $fill% лимита · проходов: ${result.attempts + 1} · ${formatEta(result.elapsedMs / 1000)}",
+                        language.format(
+                            Message.RESULT_STATS, result.sizeBytes * 100.0 / limit, result.attempts + 1,
+                            language.formatEta(result.elapsedMs / 1000),
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                     )
                 }
                 Text(
-                    "${PlatformText.savedTo}: ${result.location}",
+                    "${language[PlatformText.savedTo]}: ${result.location}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -142,12 +147,12 @@ fun ResultScreen(
             FilledTonalButton(onClick = onTweak, modifier = Modifier.weight(1f).height(52.dp)) {
                 Icon(Icons.Outlined.Tune, null)
                 Spacer(Modifier.width(8.dp))
-                Text("Изменить")
+                Text(language[Message.EDIT])
             }
             OutlinedButton(onClick = onNew, modifier = Modifier.weight(1f).height(52.dp)) {
                 Icon(Icons.Outlined.AddPhotoAlternate, null)
                 Spacer(Modifier.width(8.dp))
-                Text("Новое видео")
+                Text(language[Message.NEW_VIDEO])
             }
         }
     }
@@ -155,6 +160,7 @@ fun ResultScreen(
 
 @Composable
 fun ErrorScreen(state: JobState.Failed, onBack: () -> Unit) {
+    val language = LocalLanguage.current
     PlatformBackHandler(onBack = onBack)
     var showDetails by rememberSaveable { mutableStateOf(false) }
     Column(
@@ -167,11 +173,11 @@ fun ErrorScreen(state: JobState.Failed, onBack: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
     ) {
         Icon(Icons.Outlined.ErrorOutline, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(64.dp))
-        Text("Не получилось", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text(state.message, textAlign = TextAlign.Center)
+        Text(language[Message.FAILED], style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(language[state.message], textAlign = TextAlign.Center)
         if (state.details != null) {
             TextButton(onClick = { showDetails = !showDetails }) {
-                Text(if (showDetails) "Скрыть подробности" else "Подробности")
+                Text(language[if (showDetails) Message.HIDE_DETAILS else Message.DETAILS])
             }
             if (showDetails) {
                 Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
@@ -187,7 +193,7 @@ fun ErrorScreen(state: JobState.Failed, onBack: () -> Unit) {
         Button(onClick = onBack) {
             Icon(Icons.AutoMirrored.Outlined.ArrowBack, null)
             Spacer(Modifier.width(8.dp))
-            Text("Назад")
+            Text(language[Message.BACK])
         }
     }
 }

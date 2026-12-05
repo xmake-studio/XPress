@@ -3,6 +3,7 @@ package com.xpress.app.engine
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.toComposeImageBitmap
 import org.jetbrains.skia.Image
+import com.xpress.app.i18n.Message
 import java.io.File
 import java.nio.file.Files
 
@@ -10,11 +11,11 @@ import java.nio.file.Files
 object DesktopMedia {
 
     fun probe(file: File): VideoInfo {
-        if (!file.isFile) throw ProbeException("Файл не найден")
+        if (!file.isFile) throw ProbeException(Message.FILE_NOT_FOUND)
         val out = Ffmpeg.capture(
             listOf(Ffmpeg.ffprobe, "-v", "error", "-hide_banner", "-print_format", "json", "-show_format", "-show_streams", file.absolutePath)
         )
-        if (out.exitCode != 0) throw ProbeException("Формат файла не поддерживается")
+        if (out.exitCode != 0) throw ProbeException(Message.UNSUPPORTED_FORMAT)
         return ProbeParser.parse(out.stdout.decodeToString(), file.length())
     }
 

@@ -1,5 +1,6 @@
 package com.xpress.app.engine
 
+import com.xpress.app.i18n.Message
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
 import java.io.File
@@ -83,7 +84,7 @@ object Ffmpeg {
                 }
             }
             if (code != 0) {
-                throw CompressException("Ошибка кодирования", logTail(synchronized(log) { log.joinToString("\n") }))
+                throw CompressException(Message.ENCODE_ERROR, logTail(synchronized(log) { log.joinToString("\n") }))
             }
         } finally {
             // Normally a no-op; on cancellation this is what stops the encoder. Waiting for it
@@ -96,6 +97,6 @@ object Ffmpeg {
         try {
             ProcessBuilder(command).directory(workDir).start().also { it.outputStream.close() }
         } catch (e: IOException) {
-            throw CompressException("FFmpeg не найден. Переустановите XPress.", e.message)
+            throw CompressException(Message.FFMPEG_NOT_FOUND, e.message)
         }
 }

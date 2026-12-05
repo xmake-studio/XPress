@@ -133,13 +133,13 @@ jobs:
           prerelease=""
           [[ "$VERSION" == *-* ]] && prerelease="--prerelease"
           {
-            echo "## Установка"
+            echo "## Installation"
             echo
-            echo "- **XPress-$VERSION-arm64-v8a.apk** — для телефонов (практически все Android-устройства)."
-            echo "- **XPress-$VERSION-x86_64.apk** — для эмуляторов и x86-планшетов."
-            echo "- **XPress-$VERSION-windows-x64.msi** — для Windows 10 и 11, ставится без прав администратора."
+            echo "- **XPress-$VERSION-arm64-v8a.apk** for most Android phones and tablets."
+            echo "- **XPress-$VERSION-x86_64.apk** for x86-64 Android devices and emulators."
+            echo "- **XPress-$VERSION-windows-x64.msi** for 64-bit Windows 10 and 11. No administrator rights required."
             echo
-            echo "Android 10 и новее."
+            echo "The APKs require Android 10 or later."
           } > notes.md
           gh release create "$GITHUB_REF_NAME" dist/* \
             --title "XPress $VERSION" \

@@ -29,7 +29,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.xpress.app.engine.EncodePlanner
 import com.xpress.app.engine.Stage
+import com.xpress.app.i18n.Message
 import com.xpress.app.job.JobState
+import com.xpress.app.ui.LocalLanguage
 import com.xpress.app.ui.PlatformText
 import com.xpress.app.ui.formatEta
 import com.xpress.app.ui.planSummary
@@ -38,6 +40,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun ProgressScreen(state: JobState.Running, onCancel: () -> Unit) {
+    val language = LocalLanguage.current
     val p = state.progress
     val plan = remember(state.request) {
         EncodePlanner.plan(state.request.info, state.request.trim, state.request.settings)
@@ -66,23 +69,23 @@ fun ProgressScreen(state: JobState.Running, onCancel: () -> Unit) {
                 )
             }
             Spacer(Modifier.height(16.dp))
-            Text(stageLabel(p.stage, p.attempt), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            Text(language.stageLabel(p.stage, p.attempt), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             val details = buildList {
-                if (p.encodeFps > 0) add("${p.encodeFps.roundToInt()} кадр/с")
-                p.etaSeconds?.let { add("осталось ~${formatEta(it)}") }
+                if (p.encodeFps > 0) add("${p.encodeFps.roundToInt()} ${language[Message.FPS]}")
+                p.etaSeconds?.let { add(language.format(Message.TIME_LEFT, "~${language.formatEta(it)}")) }
             }
             if (details.isNotEmpty()) {
                 Text(details.joinToString(" · "), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text(
-                planSummary(plan),
+                language.planSummary(plan),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                PlatformText.keepsRunning,
+                language[PlatformText.keepsRunning],
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -91,7 +94,7 @@ fun ProgressScreen(state: JobState.Running, onCancel: () -> Unit) {
             OutlinedButton(onClick = onCancel) {
                 Icon(Icons.Outlined.Close, null)
                 Spacer(Modifier.width(8.dp))
-                Text("Отменить")
+                Text(language[Message.CANCEL])
             }
         }
     }

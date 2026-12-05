@@ -25,15 +25,26 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.xpress.app.data.systemLanguage
 import com.xpress.app.engine.toMediaRef
 import com.xpress.app.engine.uri
+import com.xpress.app.i18n.AppLanguage
+import com.xpress.app.i18n.Message
 import com.xpress.app.ui.AppHost
+import com.xpress.app.ui.LocalLanguage
 import com.xpress.app.ui.MainViewModel
 import com.xpress.app.ui.XPressApp
 import com.xpress.app.ui.theme.XPressTheme
@@ -55,14 +66,15 @@ class MainActivity : ComponentActivity() {
     private val host = AppHost(
         onPickVideo = ::pickVideo,
         onPickFile = { pickFile.launch(arrayOf("video/*")) },
-        homeHint = "Или в галерее: «Поделиться» → XPress",
+        homeHint = Message.ANDROID_HOME_HINT,
         homeHintIcon = Icons.Outlined.IosShare,
         onCompress = ::startCompression,
         resultActions = { result ->
-            Button(onClick = { share(result.output.uri) }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+            val language = LocalLanguage.current
+            Button(onClick = { share(result.output.uri, language) }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
                 Icon(Icons.Outlined.Share, null)
                 Spacer(Modifier.width(10.dp))
-                Text("Поделиться", style = MaterialTheme.typography.titleMedium)
+                Text(language[Message.SHARE], style = MaterialTheme.typography.titleMedium)
             }
         },
     )
@@ -78,9 +90,14 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) handleIntent(intent)
 
         setContent {
-            XPressTheme {
-                Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-                    XPressApp(vm, host)
+            val preference by vm.languagePreference.collectAsStateWithLifecycle()
+            val configuration = LocalConfiguration.current
+            val language = remember(preference, configuration) { preference.resolve(systemLanguage()) }
+            CompositionLocalProvider(LocalLanguage provides language, LocalLayoutDirection provides LayoutDirection.Ltr) {
+                XPressTheme {
+                    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
+                        XPressApp(vm, host)
+                    }
                 }
             }
         }
@@ -116,11 +133,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun share(uri: Uri) {
+    private fun share(uri: Uri, language: AppLanguage) {
         val send = Intent(Intent.ACTION_SEND)
             .setType("video/mp4")
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        startActivity(Intent.createChooser(send, "Отправить видео"))
+        startActivity(Intent.createChooser(send, language[Message.SHARE_VIDEO]))
     }
 }

@@ -1,5 +1,6 @@
 package com.xpress.app.engine
 
+import com.xpress.app.i18n.Message
 import java.io.File
 import kotlin.math.roundToInt
 import kotlin.time.TimeSource
@@ -35,7 +36,7 @@ data class CompressResult(
     val elapsedMs: Long,
 )
 
-class CompressException(message: String, val details: String? = null) : Exception(message)
+class CompressException(val reason: Message, val details: String? = null) : Exception(reason.english)
 
 /** A finished file in its final place. */
 data class SavedVideo(val ref: MediaRef, val location: String)
@@ -148,7 +149,7 @@ class Compressor(private val backend: EncoderBackend) {
                     attempt++
                 }
                 attempts = attempt
-                val chosen = best ?: throw CompressException("Не удалось уложиться в заданный размер. Попробуйте обрезать видео.")
+                val chosen = best ?: throw CompressException(Message.SIZE_LIMIT_EXCEEDED)
                 output = chosen.first
                 kbps = chosen.second
             }

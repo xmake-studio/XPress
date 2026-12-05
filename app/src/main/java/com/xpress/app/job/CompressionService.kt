@@ -19,8 +19,13 @@ import androidx.lifecycle.LifecycleService
 import androidx.lifecycle.lifecycleScope
 import com.xpress.app.MainActivity
 import com.xpress.app.R
+import com.xpress.app.data.SettingsStore
+import com.xpress.app.data.systemLanguage
 import com.xpress.app.engine.AndroidEncoder
 import com.xpress.app.engine.Compressor
+import com.xpress.app.engine.Progress
+import com.xpress.app.i18n.AppLanguage
+import com.xpress.app.i18n.Message
 import com.xpress.app.ui.formatBytes
 import com.xpress.app.ui.formatEta
 import com.xpress.app.ui.stageLabel
@@ -41,14 +46,17 @@ class CompressionService : LifecycleService() {
         private const val ID_DONE = 2
 
         fun createChannels(context: Context) {
+            val language = context.notificationLanguage()
             val nm = context.getSystemService(NotificationManager::class.java)
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_PROGRESS, "Сжатие видео", NotificationManager.IMPORTANCE_LOW)
+                NotificationChannel(CHANNEL_PROGRESS, language[Message.COMPRESSING_VIDEO], NotificationManager.IMPORTANCE_LOW)
             )
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_DONE, "Готовые видео", NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(CHANNEL_DONE, language[Message.FINISHED_VIDEOS], NotificationManager.IMPORTANCE_DEFAULT)
             )
         }
+
+        private fun Context.notificationLanguage(): AppLanguage = SettingsStore(this).languagePreference.resolve(systemLanguage())
     }
 
     private var job: Job? = null
@@ -62,7 +70,9 @@ class CompressionService : LifecycleService() {
             if (job == null) stopSelf()
             return START_NOT_STICKY
         }
-        startInForeground(buildProgress("Подготовка…", 0, null))
+        createChannels(this)
+        val language = notificationLanguage()
+        startInForeground(buildProgress(language, language[Message.PREPARING], 0, null))
         if (job?.isActive == true) return START_NOT_STICKY
         val request = JobManager.takePending() ?: run { stopSelf(); return START_NOT_STICKY }
 
@@ -70,16 +80,18 @@ class CompressionService : LifecycleService() {
         job = lifecycleScope.launch {
             val state = try {
                 withContext(Dispatchers.Default) {
-                    JobManager.execute(request, Compressor(AndroidEncoder(applicationContext))) { p ->
-                        notifyProgress(stageLabel(p.stage, p.attempt), (p.fraction * 100).toInt(), p.etaSeconds)
-                    }
+                    JobManager.execute(request, Compressor(AndroidEncoder(applicationContext)), onProgress = ::notifyProgress)
                 }
             } catch (e: CancellationException) {
                 JobState.Idle
             }
+            val currentLanguage = notificationLanguage()
             when (state) {
-                is JobState.Done -> notifyDone("Готово: ${formatBytes(state.result.sizeBytes)}", state.result.outputName)
-                is JobState.Failed -> notifyDone("Не удалось сжать видео", state.message)
+                is JobState.Done -> notifyDone(
+                    currentLanguage.format(Message.DONE_WITH_SIZE, currentLanguage.formatBytes(state.result.sizeBytes)),
+                    state.result.outputName,
+                )
+                is JobState.Failed -> notifyDone(currentLanguage[Message.COMPRESS_FAILED], currentLanguage[state.message])
                 else -> Unit
             }
             JobManager.update(state)
@@ -112,7 +124,7 @@ class CompressionService : LifecycleService() {
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
 
-    private fun buildProgress(text: String, percent: Int, eta: Long?): Notification {
+    private fun buildProgress(language: AppLanguage, text: String, percent: Int, eta: Long?): Notification {
         val cancel = PendingIntent.getService(
             this, 1,
             Intent(this, CompressionService::class.java).setAction(ACTION_CANCEL),
@@ -120,22 +132,27 @@ class CompressionService : LifecycleService() {
         )
         return NotificationCompat.Builder(this, CHANNEL_PROGRESS)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Сжатие видео · $percent%")
-            .setContentText(if (eta != null) "$text · осталось ${formatEta(eta)}" else text)
+            .setContentTitle(language.format(Message.COMPRESSING_PERCENT, percent))
+            .setContentText(if (eta != null) "$text · ${language.format(Message.TIME_LEFT, language.formatEta(eta))}" else text)
             .setProgress(100, percent, percent == 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
             .setContentIntent(openAppIntent())
-            .addAction(0, "Отмена", cancel)
+            .addAction(0, language[Message.CANCEL], cancel)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }
 
-    private fun notifyProgress(text: String, percent: Int, eta: Long?) {
+    private fun notifyProgress(progress: Progress) {
+        val percent = (progress.fraction * 100).toInt()
         if (percent == lastNotifiedPercent) return
         lastNotifiedPercent = percent
-        if (canNotify()) NotificationManagerCompat.from(this).notify(ID_PROGRESS, buildProgress(text, percent, eta))
+        if (canNotify()) {
+            val language = notificationLanguage()
+            val text = language.stageLabel(progress.stage, progress.attempt)
+            NotificationManagerCompat.from(this).notify(ID_PROGRESS, buildProgress(language, text, percent, progress.etaSeconds))
+        }
     }
 
     private fun notifyDone(title: String, text: String) {

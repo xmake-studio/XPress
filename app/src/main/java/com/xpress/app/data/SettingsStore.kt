@@ -1,13 +1,20 @@
 package com.xpress.app.data
 
+import android.app.LocaleManager
 import android.content.Context
+import android.os.Build
 import androidx.core.content.edit
 import com.xpress.app.engine.CompressSettings
+import com.xpress.app.i18n.LanguagePreference
 
 /** Remembers the last used settings between launches. */
 class SettingsStore(context: Context) {
 
     private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    var languagePreference: LanguagePreference
+        get() = LanguagePreference.fromStored(prefs.getString("language", null))
+        set(value) = prefs.edit { putString("language", value.name) }
 
     fun load(): CompressSettings {
         val d = CompressSettings()
@@ -38,4 +45,13 @@ class SettingsStore(context: Context) {
 
     private inline fun <reified T : Enum<T>> enumOr(name: String?, default: T): T =
         name?.let { n -> enumValues<T>().firstOrNull { it.name == n } } ?: default
+}
+
+fun Context.systemLanguage(): String? {
+    val locales = if (Build.VERSION.SDK_INT >= 33) {
+        getSystemService(LocaleManager::class.java).systemLocales
+    } else {
+        resources.configuration.locales
+    }
+    return locales[0]?.language
 }

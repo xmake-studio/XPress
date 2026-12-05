@@ -23,6 +23,8 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import com.xpress.app.i18n.Message
+import com.xpress.app.ui.LocalLanguage
 import com.xpress.app.engine.DesktopMedia
 import com.xpress.app.engine.MediaRef
 import com.xpress.app.engine.VideoInfo
@@ -88,7 +90,7 @@ actual fun VideoPreviewSurface(preview: VideoPreview, modifier: Modifier, showCo
                 contentColor = Color.White,
                 modifier = Modifier.size(64.dp),
             ) {
-                Icon(Icons.Outlined.PlayArrow, "Открыть в плеере", Modifier.padding(12.dp))
+                Icon(Icons.Outlined.PlayArrow, LocalLanguage.current[Message.PLAY_IN_SYSTEM_PLAYER], Modifier.padding(12.dp))
             }
         }
     }
